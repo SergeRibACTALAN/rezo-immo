@@ -1,0 +1,302 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Énumérations ────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  NEGOCIATEUR
+  APPORTEUR
+  AGENCE_PARTENAIRE
+}
+
+enum TypeAgence {
+  CENTRALE
+  PARTENAIRE
+}
+
+enum TypeApporteur {
+  GARDIEN
+  VOISIN
+  PRESCRIPTEUR
+}
+
+enum StatutApporteur {
+  OCCASIONNEL
+  AGENT_COMMERCIAL
+}
+
+enum TypeEmployeur {
+  SYNDIC
+  BAILLEUR_PRIVE
+  BAILLEUR_SOCIAL
+}
+
+enum ProfilVendeur {
+  STANDARD
+  SENIOR
+  ETRANGER
+}
+
+enum EtapeRecommandation {
+  NOUVEAU
+  QUALIFIE
+  RENDEZ_VOUS
+  MANDAT
+  COMPROMIS
+  VENDU
+  PERDU
+  RETIRE
+}
+
+enum TypeMandat {
+  SIMPLE
+  EXCLUSIF
+  SEMI_EXCLUSIF
+}
+
+enum CoteApport {
+  VENDEUR
+  ACQUEREUR
+}
+
+enum EtatPrime {
+  EN_ATTENTE
+  DUE
+  BLOQUEE
+  PAYEE
+  ANNULEE
+}
+
+enum RegimeSocial {
+  A_DETERMINER
+  NON_SALARIE
+  SALARIE_TIERS_COTISATIONS
+  CONTRIBUTION_LIBERATOIRE
+}
+
+enum LienConfiance {
+  PROCHE
+  NOTAIRE
+  MANDATAIRE_JUDICIAIRE
+}
+
+// ─── Agences et comptes ──────────────────────────────────
+
+model Agence {
+  id                  String     @id @default(cuid())
+  nom                 String
+  type                TypeAgence
+  numeroCarteT        String     @unique
+  cciDelivrance       String
+  garantieFinanciere  String
+  carteValideJusquau  DateTime?
+  actif               Boolean    @default(true)
+  creeLe              DateTime   @default(now())
+
+  utilisateurs        Utilisateur[]
+  mandatsPortes       Mandat[]   @relation("AgencePorteuse")
+  mandatsPartages     Mandat[]   @relation("AgencePartenaire")
+}
+
+model Utilisateur {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  motDePasse    String
+  nom           String
+  prenom        String
+  role          Role
+  actif         Boolean  @default(true)
+  creeLe        DateTime @default(now())
+
+  agenceId      String?
+  agence        Agence?  @relation(fields: [agenceId], references: [id])
+  apporteur     Apporteur?
+  dossiersSuivis Recommandation[] @relation("Negociateur")
+  evenements    Evenement[]
+}
+
+// ─── Apporteurs ──────────────────────────────────────────
+
+model Employeur {
+  id              String        @id @default(cuid())
+  nom             String
+  type            TypeEmployeur
+  charteSigneeLe  DateTime?
+  charteDocument  String?
+  creeLe          DateTime      @default(now())
+
+  apporteurs      Apporteur[]
+  immeubles       Immeuble[]
+}
+
+model Apporteur {
+  id                 String          @id @default(cuid())
+  utilisateurId      String          @unique
+  utilisateur        Utilisateur     @relation(fields: [utilisateurId], references: [id])
+  type               TypeApporteur
+  statut             StatutApporteur @default(OCCASIONNEL)
+  codeLien           String          @unique
+  telephone          String?
+  siret              String?
+  numeroRsac         String?
+  attestationHabilitationLe DateTime?
+  employeurId        String?
+  employeur          Employeur?      @relation(fields: [employeurId], references: [id])
+  creeLe             DateTime        @default(now())
+
+  immeubles          Immeuble[]
+  recommandations    Recommandation[]
+  primes             Prime[]
+}
+
+model Immeuble {
+  id           String     @id @default(cuid())
+  adresse      String
+  codePostal   String
+  ville        String
+  nombreLots   Int?
+  employeurId  String?
+  employeur    Employeur? @relation(fields: [employeurId], references: [id])
+  gardienId    String?
+  gardien      Apporteur? @relation(fields: [gardienId], references: [id])
+  creeLe       DateTime   @default(now())
+
+  recommandations Recommandation[]
+}
+
+// ─── Dossiers vendeurs ───────────────────────────────────
+
+model Recommandation {
+  id                   String              @id @default(cuid())
+  apporteurId          String
+  apporteur            Apporteur           @relation(fields: [apporteurId], references: [id])
+  immeubleId           String?
+  immeuble             Immeuble?           @relation(fields: [immeubleId], references: [id])
+  negociateurId        String?
+  negociateur          Utilisateur?        @relation("Negociateur", fields: [negociateurId], references: [id])
+
+  // Saisi par le vendeur lui-même
+  vendeurNom           String?
+  vendeurEmail         String?
+  vendeurTelephone     String?
+  adresseBien          String?
+  codePostalBien       String
+  typeBien             String?
+  surfaceM2            Int?
+  nombrePieces         Int?
+  delaiVente           String?
+  message              String?
+  profil               ProfilVendeur       @default(STANDARD)
+
+  // Consentement
+  consentementLe       DateTime
+  consentementVersion  String
+  consentementIpHash   String
+  consentementRetireLe DateTime?
+
+  etape                EtapeRecommandation @default(NOUVEAU)
+  vulnerabilitePossible Boolean            @default(false)
+  estimationIndependante String?
+  motifPerte           String?
+  creeLe               DateTime            @default(now())
+  majLe                DateTime            @updatedAt
+
+  contactsConfiance    ContactConfiance[]
+  mandat               Mandat?
+  evenements           Evenement[]
+
+  @@index([apporteurId])
+  @@index([etape])
+}
+
+model ContactConfiance {
+  id                String         @id @default(cuid())
+  recommandationId  String
+  recommandation    Recommandation @relation(fields: [recommandationId], references: [id], onDelete: Cascade)
+  lien              LienConfiance
+  nom               String
+  telephone         String?
+  email             String?
+  creeLe            DateTime       @default(now())
+}
+
+// ─── Mandats, diffusion, primes ──────────────────────────
+
+model Mandat {
+  id                 String         @id @default(cuid())
+  recommandationId   String         @unique
+  recommandation     Recommandation @relation(fields: [recommandationId], references: [id])
+  agencePorteuseId   String
+  agencePorteuse     Agence         @relation("AgencePorteuse", fields: [agencePorteuseId], references: [id])
+  agencePartenaireId String?
+  agencePartenaire   Agence?        @relation("AgencePartenaire", fields: [agencePartenaireId], references: [id])
+  partPartenairePct  Int?
+  numeroMandat       String
+  type               TypeMandat
+  signeLe            DateTime
+  prixAffiche        Int
+  honorairesTTC      Int
+  compromisLe        DateTime?
+  acteAuthentiqueLe  DateTime?
+  prixVente          Int?
+  honorairesEncaissesTTC Int?
+
+  diffusion          Diffusion?
+  primes             Prime[]
+}
+
+model Diffusion {
+  id            String   @id @default(cuid())
+  mandatId      String   @unique
+  mandat        Mandat   @relation(fields: [mandatId], references: [id])
+  quartier      String
+  codePostal    String
+  typeBien      String
+  surfaceM2     Int
+  nombrePieces  Int
+  prixMin       Int
+  prixMax       Int
+  description   String
+  publieeLe     DateTime @default(now())
+  retireeLe     DateTime?
+}
+
+model Prime {
+  id            String       @id @default(cuid())
+  mandatId      String
+  mandat        Mandat       @relation(fields: [mandatId], references: [id])
+  apporteurId   String
+  apporteur     Apporteur    @relation(fields: [apporteurId], references: [id])
+  cote          CoteApport
+  montant       Int
+  etat          EtatPrime    @default(EN_ATTENTE)
+  motifBlocage  String?
+  regimeSocial  RegimeSocial @default(A_DETERMINER)
+  dueLe         DateTime?
+  payeeLe       DateTime?
+  creeLe        DateTime     @default(now())
+
+  @@unique([mandatId, cote])
+  @@index([apporteurId])
+}
+
+// ─── Audit ───────────────────────────────────────────────
+
+model Evenement {
+  id               String          @id @default(cuid())
+  type             String
+  detail           Json?
+  auteurId         String?
+  auteur           Utilisateur?    @relation(fields: [auteurId], references: [id])
+  recommandationId String?
+  recommandation   Recommandation? @relation(fields: [recommandationId], references: [id])
+  creeLe           DateTime        @default(now())
+
+  @@index([recommandationId])
+}
