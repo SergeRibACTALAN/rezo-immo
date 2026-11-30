@@ -5,7 +5,7 @@ Plateforme complète, livrée par lots. Chaque lot fait l'objet d'une PR.
 | Lot | Contenu | État |
 |---|---|---|
 | 0 | **Fondations** : documents, modèle de données complet, règles métier testées, API minimale | Fait |
-| 1 | **Recommandation** : lien personnel par apporteur, formulaire vendeur avec consentement, suivi des dossiers par l'agence (nouveau → qualifié → rendez-vous → mandat → compromis → vendu / perdu) | En cours (PR) |
+| 1 | **Recommandation** : lien personnel par apporteur, formulaire vendeur avec consentement, suivi des dossiers par l'agence (nouveau → qualifié → rendez-vous → mandat → compromis → vendu / perdu) | Fait |
 | 2 | **Espace apporteur** : inscription (gardien, voisin, prescripteur), statut, employeur et charte, suivi de ses recommandations et de ses primes | À faire |
 | 3 | **Primes et conformité** : calcul à l'acte, seuil d'apport occasionnel, régime social, export comptable | À faire |
 | 4 | **Agences partenaires** : partage des mandats, répartition des honoraires, contrôle de la carte T | À faire |
