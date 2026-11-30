@@ -18,7 +18,7 @@ Source de vérité : `backend/prisma/schema.prisma`.
 
 ## Étapes d'un dossier
 
-`NOUVEAU` → `QUALIFIE` → `RENDEZ_VOUS` → `MANDAT` → `COMPROMIS` → `VENDU`, avec `PERDU` possible à tout moment avant la vente et `RETIRE` si le vendeur retire son consentement.
+`NOUVEAU` → `QUALIFIE` → `RENDEZ_VOUS` → `MANDAT` → `COMPROMIS` → `VENDU`, avec `PERDU` possible à tout moment avant la vente et `RETIRE` si le vendeur retire son consentement (possible jusqu'au rendez-vous, plus après la signature du mandat).
 
 ## Cycle d'une prime
 

@@ -37,7 +37,8 @@ Ce document traduit les contraintes juridiques identifiées le 29/11/2026 en rè
 **Règles produit.**
 - Le vendeur remplit **lui-même** le formulaire, via le lien de l'apporteur.
 - Le consentement est une case **non cochée par défaut**. On enregistre la date, la version du texte affiché et une empreinte (hachage) de l'adresse IP.
-- Le vendeur peut retirer son consentement. Ses données sont alors anonymisées.
+- Le vendeur peut retirer son consentement en ligne, avec le lien secret reçu après l'envoi du formulaire, tant qu'aucun mandat n'est signé. Ses coordonnées sont alors effacées. Une fois le mandat signé, les données servent à l'exécuter : le vendeur s'adresse à l'agence.
+- Le journal d'audit ne contient aucune coordonnée du vendeur, pour rester valable après un retrait.
 - Les biens diffusés au réseau ne contiennent **aucune donnée personnelle** : quartier, surface, nombre de pièces, fourchette de prix.
 
 ## 5. Personnes vulnérables

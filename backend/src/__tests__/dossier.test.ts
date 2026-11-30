@@ -38,7 +38,9 @@ describe("avancement d'un dossier", () => {
     expect(peutPasser({ ...base, motifPerte: "Vendu par une autre agence" }, "PERDU").ok).toBe(true);
   });
 
-  it("interdit le retrait de consentement une fois le compromis signé", () => {
+  it("autorise le retrait de consentement jusqu'au rendez-vous, pas après le mandat", () => {
+    expect(peutPasser(base, "RETIRE").ok).toBe(true);
+    expect(peutPasser({ ...base, etape: "MANDAT" }, "RETIRE").ok).toBe(false);
     expect(peutPasser({ ...base, etape: "COMPROMIS" }, "RETIRE").ok).toBe(false);
   });
 });

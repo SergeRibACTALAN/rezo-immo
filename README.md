@@ -20,18 +20,30 @@ Ces règles sont inscrites dans le code (dossier `backend/src/domaine`) et déta
 | Dossier | Contenu |
 |---|---|
 | `backend/` | API Node.js + Express + TypeScript, Prisma, PostgreSQL |
+| `frontend/` | Écrans React (Vite) : formulaire vendeur public, suivi des dossiers par l'agence |
 | `docs/` | Cadre juridique, feuille de route, modèle de données, journal |
 
-## Démarrer (backend)
+## Démarrer en local
 
 ```bash
+# Base PostgreSQL de développement (conteneur isolé)
+docker run -d --name rezo-dev-db -e POSTGRES_USER=rezo -e POSTGRES_PASSWORD=… -e POSTGRES_DB=rezo_immo -p 127.0.0.1:55432:5432 postgres:16-alpine
+docker exec rezo-dev-db psql -U rezo -d rezo_immo -c "CREATE DATABASE rezo_immo_test"
+
 cd backend
 npm install
-cp .env.example .env   # renseigner DATABASE_URL
-npx prisma generate
-npm test
-npm run dev
+cp .env.example .env            # renseigner DATABASE_URL, SEL_IP, JWT_SECRET
+npx prisma migrate deploy && npx prisma generate
+npm test                        # tests unitaires et d'intégration (base rezo_immo_test)
+MOT_DE_PASSE=… npm run creer-admin -- email prénom nom
+npm run dev                     # API sur http://127.0.0.1:3100
+
+cd ../frontend
+npm install
+npm run dev                     # écrans sur http://localhost:5173
 ```
+
+Le lien d'un apporteur a la forme `/r/CODE`. L'espace agence est sur `/connexion`.
 
 ## Documents
 
