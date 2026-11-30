@@ -53,5 +53,22 @@ export const LIBELLES_ETAT_PRIME: Record<string, string> = {
   EN_ATTENTE: "En attente de la vente", DUE: "Due", BLOQUEE: "Bloquée", PAYEE: "Payée", ANNULEE: "Annulée",
 };
 
+export const LIBELLES_REGIME: Record<string, string> = {
+  A_DETERMINER: "À déterminer", NON_SALARIE: "Non salarié", SALARIE_TIERS_COTISATIONS: "Salarié d'un tiers (cotisations)", CONTRIBUTION_LIBERATOIRE: "Contribution libératoire",
+};
+export const LIBELLES_MANDAT: Record<string, string> = { SIMPLE: "Simple", EXCLUSIF: "Exclusif", SEMI_EXCLUSIF: "Semi-exclusif" };
+export const euros = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+export const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+/** Téléchargement d'un fichier protégé (export CSV). */
+export async function telecharger(chemin: string, nomFichier: string) {
+  const r = await fetch(`/api${chemin}`, { headers: { Authorization: `Bearer ${session.lire()}` } });
+  if (!r.ok) throw new ErreurApi(r.status, (await r.json().catch(() => ({}))).erreur ?? "Téléchargement impossible.");
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement("a");
+  a.href = url; a.download = nomFichier; a.click();
+  URL.revokeObjectURL(url);
+}
+
 export const dateCourte = (d: string) => new Date(d).toLocaleDateString("fr-FR");
 export const dateHeure = (d: string) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });

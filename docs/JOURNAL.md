@@ -1,5 +1,14 @@
 # Journal
 
+## 30/11/2026 — Lot 3 : primes et conformité
+
+- Agence centrale : carte professionnelle, CCI, garantie financière, date de validité. Sans elle (ou carte expirée), aucun mandat.
+- Étapes avec saisie : mandat (n° du registre, unique par agence, type, date, prix, honoraires), compromis (date), acte authentique (date, prix, honoraires encaissés). Dates non futures et dans l'ordre.
+- La prime de l'apporteur naît au mandat (en attente), devient due à l'acte ou bloquée (charte employeur absente pour un gardien, plus de 2 primes dans l'année civile de l'acte pour un apporteur occasionnel), et est annulée si le dossier est perdu après le mandat.
+- Déblocage automatique quand la charte de l'employeur est signée ou quand l'apporteur devient agent commercial (SIRET, RSAC, attestation exigés).
+- Page Primes (administrateur) : montant, régime social, paiement (impossible sans régime social ni avant l'acte), réévaluation, annulation, export CSV des primes payées par année (formules neutralisées). E-mail à l'apporteur quand sa prime est versée.
+- 74 tests, parcours complet vérifié dans un navigateur (agence, mandat, vente, prime bloquée puis débloquée, paiement, export).
+
 ## 30/11/2026 — Lot 2 : espace apporteur et e-mails
 
 - Comptes apporteurs : invitation par e-mail à la création (lien valable 7 jours, à usage unique), activation avec choix du mot de passe et acceptation de la charte de l'apporteur (version et date conservées).

@@ -7,6 +7,8 @@ import { Connexion } from "./pages/Connexion";
 import { Dossier } from "./pages/Dossier";
 import { Dossiers } from "./pages/Dossiers";
 import { Apporteurs } from "./pages/Apporteurs";
+import { Agence } from "./pages/Agence";
+import { Primes } from "./pages/Primes";
 import { Formulaire } from "./pages/Formulaire";
 import { Merci } from "./pages/Merci";
 import { Retrait } from "./pages/Retrait";
@@ -33,6 +35,8 @@ createRoot(document.getElementById("racine")!).render(
           <Route path="/dossiers" element={<Dossiers />} />
           <Route path="/dossiers/:id" element={<Dossier />} />
           <Route path="/apporteurs" element={<Apporteurs />} />
+          <Route path="/primes" element={<Primes />} />
+          <Route path="/agence" element={<Agence />} />
         </Route>
         <Route path="*" element={<Navigate to={session.lire() ? accueil(session.role()) : "/connexion"} replace />} />
       </Routes>

@@ -43,6 +43,8 @@ npm install
 npm run dev                     # écrans sur http://localhost:5173
 ```
 
+Première chose à faire dans l'espace agence : renseigner l'agence centrale et sa carte professionnelle (menu Agence), sans quoi aucun mandat ne peut être enregistré.
+
 Le lien d'un apporteur a la forme `/r/CODE`. L'espace agence et l'espace apporteur sont sur `/connexion`. Inscription libre des apporteurs : `/devenir-apporteur`.
 
 Sans `SMTP_URL`, aucun e-mail ne part : ils sont écrits dans le journal de l'API (liens compris en développement).

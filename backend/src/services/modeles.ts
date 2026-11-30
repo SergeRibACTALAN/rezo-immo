@@ -40,6 +40,13 @@ export const modeles = {
       `\n\nSon lien restera inactif tant que vous ne l'aurez pas validé : ${env.appUrl}/apporteurs` + SIGNATURE,
   }),
 
+  primePayee: (p: { prenom: string; montant: number; codePostal: string }) => ({
+    sujet: "Votre prime a été versée",
+    texte:
+      `Bonjour ${p.prenom},\n\nVotre prime de ${p.montant.toLocaleString("fr-FR")} € pour la vente du logement (${p.codePostal}) a été versée. Merci pour votre recommandation !\n\n` +
+      `Pensez à la déclarer dans vos revenus.\n\nVos primes : ${env.appUrl}/espace` + SIGNATURE,
+  }),
+
   avancementApporteur: (p: { prenom: string; codePostal: string; etape: "MANDAT_SIGNE" | "VENDU" }) => ({
     sujet: p.etape === "VENDU" ? "Bonne nouvelle : une vente a été signée" : "Bonne nouvelle : un mandat a été signé",
     texte:
