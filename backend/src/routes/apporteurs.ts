@@ -10,6 +10,7 @@ import { ErreurMetier } from "../middleware/erreurs";
 import { creerJetonCompte } from "../services/comptes";
 import { envoyerSansEchec } from "../services/courriel";
 import { modeles } from "../services/modeles";
+import { evaluerPrime } from "../services/primes";
 
 export const routesApporteurs = Router();
 routesApporteurs.use(exige("ADMIN", "NEGOCIATEUR"));
@@ -61,13 +62,33 @@ routesApporteurs.post("/", exige("ADMIN"), async (req, res) => {
   res.status(201).json({ id: cree.apporteur!.id, codeLien });
 });
 
-const schemaMajApporteur = z.object({ actif: z.boolean().optional(), employeurId: z.string().nullable().optional() }).strict();
+const schemaMajApporteur = z.object({
+  actif: z.boolean().optional(),
+  employeurId: z.string().nullable().optional(),
+  statut: z.enum(["OCCASIONNEL", "AGENT_COMMERCIAL"]).optional(),
+  siret: z.string().trim().regex(/^\d{14}$/, "SIRET à 14 chiffres").nullable().optional(),
+  numeroRsac: z.string().trim().max(40).nullable().optional(),
+  attestationHabilitationLe: z.coerce.date().nullable().optional(),
+}).strict();
+
+/** Réévalue les primes bloquées d'apporteurs, par ordre d'acte (le plafond annuel en dépend). */
+async function reevaluerPrimesBloquees(apporteurIds: string[]) {
+  const primes = await prisma.prime.findMany({ where: { apporteurId: { in: apporteurIds }, etat: "BLOQUEE" }, orderBy: { mandat: { acteAuthentiqueLe: "asc" } } });
+  await prisma.$transaction(async (tx) => { for (const p of primes) await evaluerPrime(tx, p.id); });
+}
 
 routesApporteurs.patch("/:id", exige("ADMIN"), async (req, res) => {
   const maj = schemaMajApporteur.parse(req.body);
   const a = await prisma.apporteur.findUnique({ where: { id: String(req.params.id) } });
   if (!a) throw new ErreurMetier(404, "Apporteur introuvable.");
   const employeurId = maj.employeurId === undefined ? a.employeurId : maj.employeurId;
+  const statut = maj.statut ?? a.statut;
+  if (statut === "AGENT_COMMERCIAL") {
+    const siret = maj.siret === undefined ? a.siret : maj.siret;
+    const rsac = maj.numeroRsac === undefined ? a.numeroRsac : maj.numeroRsac;
+    const attestation = maj.attestationHabilitationLe === undefined ? a.attestationHabilitationLe : maj.attestationHabilitationLe;
+    if (!siret || !rsac || !attestation) throw new ErreurMetier(400, "Un agent commercial doit avoir un SIRET, un numéro RSAC et une date d'attestation d'habilitation.");
+  }
   if (employeurId) {
     const e = await prisma.employeur.findUnique({ where: { id: employeurId } });
     if (!e) throw new ErreurMetier(400, "Employeur inconnu.");
@@ -76,7 +97,9 @@ routesApporteurs.patch("/:id", exige("ADMIN"), async (req, res) => {
   // La première activation d'une inscription libre vaut validation par l'agence.
   const valideLe = maj.actif && !a.valideLe ? new Date() : undefined;
   const r = await prisma.apporteur.update({ where: { id: a.id }, data: { ...maj, ...(valideLe ? { valideLe } : {}) } });
-  res.json({ actif: r.actif, employeurId: r.employeurId });
+  // Un changement de statut ou d'employeur peut débloquer des primes.
+  if (maj.statut !== undefined || maj.employeurId !== undefined) await reevaluerPrimesBloquees([a.id]);
+  res.json({ actif: r.actif, employeurId: r.employeurId, statut: r.statut });
 });
 
 routesApporteurs.post("/:id/invitation", exige("ADMIN"), async (req, res) => {
@@ -101,4 +124,13 @@ const schemaEmployeur = z.object({
 routesApporteurs.post("/employeurs", exige("ADMIN"), async (req, res) => {
   const e = schemaEmployeur.parse(req.body);
   res.status(201).json(await prisma.employeur.create({ data: e }));
+});
+
+routesApporteurs.patch("/employeurs/:id", exige("ADMIN"), async (req, res) => {
+  const maj = z.object({ charteSigneeLe: z.coerce.date().nullable() }).strict().parse(req.body);
+  const e = await prisma.employeur.update({ where: { id: String(req.params.id) }, data: maj, include: { apporteurs: { select: { id: true } } } }).catch(() => null);
+  if (!e) throw new ErreurMetier(404, "Employeur introuvable.");
+  // La signature de la charte débloque les primes des gardiens de cet employeur.
+  await reevaluerPrimesBloquees(e.apporteurs.map((a) => a.id));
+  res.json({ id: e.id, charteSigneeLe: e.charteSigneeLe });
 });

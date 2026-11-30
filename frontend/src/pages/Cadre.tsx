@@ -15,6 +15,8 @@ export function Cadre() {
         <div className="marque" style={{ marginBottom: ".75rem" }}>Rezo-immo</div>
         <NavLink to="/dossiers">Dossiers vendeurs</NavLink>
         <NavLink to="/apporteurs">Apporteurs</NavLink>
+        {session.role() === "ADMIN" && <NavLink to="/primes">Primes</NavLink>}
+        <NavLink to="/agence">Agence</NavLink>
         <div className="bas">
           {moi && <div>{moi.prenom} {moi.nom}</div>}
           <a href="#" onClick={(e) => { e.preventDefault(); session.effacer(); naviguer("/connexion"); }}>Se déconnecter</a>

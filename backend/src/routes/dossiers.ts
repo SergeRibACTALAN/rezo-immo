@@ -3,6 +3,10 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../config/db";
 import { peutPasser } from "../domaine/dossier";
+import { schemaActe, schemaCompromis, schemaMandat, verifierChronologie } from "../domaine/mandat";
+import { PRIME_VENDEUR_DEFAUT } from "../domaine/parametres";
+import { annulerPrimesDuMandat, evaluerPrime } from "../services/primes";
+import { agenceCentrale } from "./agences";
 import { exige } from "../middleware/auth";
 import { ErreurMetier } from "../middleware/erreurs";
 import { journaliser } from "../services/audit";
@@ -38,6 +42,7 @@ routesDossiers.get("/:id", async (req, res) => {
       apporteur: { select: { type: true, codeLien: true, statut: true, utilisateur: { select: { prenom: true, nom: true } } } },
       negociateur: { select: { id: true, prenom: true, nom: true } },
       contactsConfiance: { orderBy: { creeLe: "asc" } },
+      mandat: { include: { agencePorteuse: { select: { nom: true, numeroCarteT: true } }, primes: { orderBy: { creeLe: "asc" } } } },
       evenements: { orderBy: { creeLe: "desc" }, take: 50, include: { auteur: { select: { prenom: true, nom: true } } } },
     },
   });
@@ -70,13 +75,16 @@ routesDossiers.patch("/:id", async (req, res) => {
 const schemaEtape = z.object({
   cible: z.enum(ETAPES).exclude(["RETIRE"]),
   motifPerte: z.string().trim().max(300).optional(),
+  mandat: z.unknown().optional(),
+  compromis: z.unknown().optional(),
+  acte: z.unknown().optional(),
 });
 
 routesDossiers.post("/:id/etape", async (req, res) => {
-  const { cible, motifPerte } = schemaEtape.parse(req.body);
+  const { cible, motifPerte, ...donnees } = schemaEtape.parse(req.body);
   const d = await prisma.recommandation.findUnique({
     where: { id: String(req.params.id) },
-    include: { _count: { select: { contactsConfiance: true } }, apporteur: { include: { utilisateur: { select: { email: true, prenom: true } } } } },
+    include: { _count: { select: { contactsConfiance: true } }, mandat: true, apporteur: { include: { utilisateur: { select: { email: true, prenom: true } } } } },
   });
   if (!d) throw new ErreurMetier(404, "Dossier introuvable.");
   const verdict = peutPasser(
@@ -84,8 +92,38 @@ routesDossiers.post("/:id/etape", async (req, res) => {
     cible,
   );
   if (!verdict.ok) throw new ErreurMetier(409, verdict.raison);
+
+  // Données obligatoires selon l'étape visée (validées avant toute écriture).
+  const mandat = cible === "MANDAT" ? schemaMandat.parse(donnees.mandat) : null;
+  const compromis = cible === "COMPROMIS" ? schemaCompromis.parse(donnees.compromis) : null;
+  const acte = cible === "VENDU" ? schemaActe.parse(donnees.acte) : null;
+  const agence = mandat ? await agenceCentrale() : null;
+  if (mandat && (await prisma.mandat.findFirst({ where: { agencePorteuseId: agence!.id, numeroMandat: mandat.numeroMandat } }))) {
+    throw new ErreurMetier(409, `Le numéro de mandat ${mandat.numeroMandat} est déjà utilisé.`);
+  }
+  if ((compromis || acte) && !d.mandat) throw new ErreurMetier(409, "Aucun mandat enregistré pour ce dossier.");
+  if (compromis) {
+    const err = verifierChronologie(d.mandat!.signeLe, compromis.compromisLe);
+    if (err) throw new ErreurMetier(400, err);
+  }
+  if (acte) {
+    const err = verifierChronologie(d.mandat!.signeLe, d.mandat!.compromisLe, acte.acteAuthentiqueLe);
+    if (err) throw new ErreurMetier(400, err);
+  }
+
   await prisma.$transaction(async (tx) => {
     await tx.recommandation.update({ where: { id: d.id }, data: { etape: cible, motifPerte: cible === "PERDU" ? motifPerte : d.motifPerte } });
+    if (mandat) {
+      const m = await tx.mandat.create({ data: { ...mandat, recommandationId: d.id, agencePorteuseId: agence!.id } });
+      // La prime naît avec le mandat, en attente de la vente.
+      if (PRIME_VENDEUR_DEFAUT > 0) await tx.prime.create({ data: { mandatId: m.id, apporteurId: d.apporteurId, cote: "VENDEUR", montant: PRIME_VENDEUR_DEFAUT } });
+    }
+    if (compromis) await tx.mandat.update({ where: { id: d.mandat!.id }, data: compromis });
+    if (acte) {
+      await tx.mandat.update({ where: { id: d.mandat!.id }, data: acte });
+      for (const p of await tx.prime.findMany({ where: { mandatId: d.mandat!.id } })) await evaluerPrime(tx, p.id);
+    }
+    if (cible === "PERDU" && d.mandat) await annulerPrimesDuMandat(tx, d.mandat.id, `Dossier perdu : ${motifPerte}`);
     await journaliser(tx, "ETAPE_CHANGEE", { recommandationId: d.id, auteurId: req.session!.id, detail: { de: d.etape, vers: cible, ...(motifPerte ? { motifPerte } : {}) } });
   });
   // L'apporteur est prévenu des bonnes nouvelles, s'il a activé son espace.

@@ -275,6 +275,8 @@ model Mandat {
 
   diffusion          Diffusion?
   primes             Prime[]
+
+  @@unique([agencePorteuseId, numeroMandat])
 }
 
 model Diffusion {
@@ -306,6 +308,8 @@ model Prime {
   regimeSocial  RegimeSocial @default(A_DETERMINER)
   dueLe         DateTime?
   payeeLe       DateTime?
+  annuleeLe     DateTime?
+  motifAnnulation String?
   creeLe        DateTime     @default(now())
 
   @@unique([mandatId, cote])

@@ -3,7 +3,7 @@ import { api, dateCourte, ErreurApi, LIBELLES_APPORTEUR } from "../api";
 
 type Apporteur = {
   id: string; type: string; statut: string; codeLien: string; actif: boolean; creeLe: string;
-  inscriptionLibre: boolean; valideLe: string | null; charteAccepteeLe: string | null; employeurDeclare: string | null; employeurId: string | null;
+  inscriptionLibre: boolean; valideLe: string | null; siret: string | null; numeroRsac: string | null; charteAccepteeLe: string | null; employeurDeclare: string | null; employeurId: string | null;
   utilisateur: { prenom: string; nom: string; email: string };
   employeur: { nom: string; type: string; charteSigneeLe: string | null } | null;
   _count: { recommandations: number };
@@ -90,7 +90,21 @@ export function Apporteurs() {
                   {!a.valideLe && <span className="pastille alerte">À valider</span>}
                   <br /><span className="aide">{a.utilisateur.email} · depuis le {dateCourte(a.creeLe)}{a.inscriptionLibre ? " · inscrit seul" : ""}</span>
                 </td>
-                <td>{LIBELLES_APPORTEUR[a.type]}</td>
+                <td>
+                  {LIBELLES_APPORTEUR[a.type]}
+                  <div className="aide">{a.statut === "AGENT_COMMERCIAL" ? "Agent commercial" : "Occasionnel"}</div>
+                  {a.statut !== "AGENT_COMMERCIAL" && (
+                    <button className="secondaire" style={{ padding: ".15rem .4rem", fontSize: ".75rem" }} onClick={() => {
+                      const siret = window.prompt("SIRET de l'agent commercial (14 chiffres) ?");
+                      if (!siret) return;
+                      const numeroRsac = window.prompt("Numéro d'immatriculation au RSAC ?");
+                      if (!numeroRsac) return;
+                      const attestation = window.prompt("Date de l'attestation d'habilitation (AAAA-MM-JJ) ?", new Date().toISOString().slice(0, 10));
+                      if (!attestation) return;
+                      modifier(a, { statut: "AGENT_COMMERCIAL", siret: siret.replace(/\s/g, ""), numeroRsac, attestationHabilitationLe: attestation });
+                    }}>Passer agent commercial</button>
+                  )}
+                </td>
                 <td>
                   {a.employeur ? <>{a.employeur.nom} <span className={`pastille ${a.employeur.charteSigneeLe ? "ok" : "alerte"}`}>{a.employeur.charteSigneeLe ? "Charte signée" : "Sans charte"}</span></> :
                     a.type === "GARDIEN" ? (
@@ -162,6 +176,26 @@ export function Apporteurs() {
           <div className="champ"><label htmlFor="charte">Charte signée le (facultatif)</label><input id="charte" name="charte" type="date" /></div>
           <p className="aide">Sans charte signée, les primes des gardiens de cet employeur restent bloquées. Les bailleurs sociaux sont exclus au lancement.</p>
           <button className="secondaire" type="submit">Ajouter</button>
+          {employeurs.length > 0 && (
+            <>
+              <h2>Chartes des employeurs</h2>
+              <table>
+                <tbody>
+                  {employeurs.map((e) => (
+                    <tr key={e.id}>
+                      <td>{e.nom}<br /><span className="aide">{LIBELLES_EMPLOYEUR[e.type]}</span></td>
+                      <td>
+                        <input type="date" defaultValue={e.charteSigneeLe?.slice(0, 10) ?? ""} aria-label={`Charte signée le, ${e.nom}`} style={{ width: "auto", fontSize: ".85rem", padding: ".25rem" }}
+                          onChange={(ev) => api(`/apporteurs/employeurs/${e.id}`, { methode: "PATCH", corps: { charteSigneeLe: ev.target.value || null } })
+                            .then(() => { setMessage({ ok: true, texte: `Charte de ${e.nom} enregistrée. Les primes bloquées de ses gardiens ont été réévaluées.` }); charger(); })
+                            .catch((er: ErreurApi) => setMessage({ ok: false, texte: er.message }))} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </form>
       </div>
     </>

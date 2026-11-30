@@ -6,6 +6,7 @@ import { prisma } from "../../config/db";
 import { VERSION_CHARTE_APPORTEUR } from "../../domaine/charteApporteur";
 import { VERSION_CONSENTEMENT } from "../../domaine/parametres";
 import { signer } from "../../middleware/auth";
+import { creerAgenceCentrale, donneesMandat } from "./aides";
 import { boiteLocale } from "../../services/courriel";
 
 const app = creerApp();
@@ -35,6 +36,7 @@ beforeEach(async () => {
   await viderBase();
   const a = await prisma.utilisateur.create({ data: { email: "agence@exemple.fr", prenom: "Ad", nom: "Min", role: "ADMIN", motDePasse: await bcrypt.hash("x", 4) } });
   admin = signer({ id: a.id, role: "ADMIN" });
+  await creerAgenceCentrale();
 });
 afterAll(async () => { await viderBase(); await prisma.$disconnect(); });
 
@@ -139,7 +141,8 @@ describe("espace apporteur et e-mails du parcours", () => {
     await request(app).post("/api/public/recommandations").send({ codeLien, vendeurNom: "V", vendeurTelephone: "0611223344", codePostalBien: "75011", consentement: true, versionConsentement: VERSION_CONSENTEMENT });
     const d = await prisma.recommandation.findFirstOrThrow();
     boiteLocale.length = 0;
-    for (const cible of ["QUALIFIE", "RENDEZ_VOUS", "MANDAT"]) await request(app).post(`/api/dossiers/${d.id}/etape`).set("Authorization", `Bearer ${admin}`).send({ cible });
+    for (const cible of ["QUALIFIE", "RENDEZ_VOUS"]) await request(app).post(`/api/dossiers/${d.id}/etape`).set("Authorization", `Bearer ${admin}`).send({ cible });
+    expect((await request(app).post(`/api/dossiers/${d.id}/etape`).set("Authorization", `Bearer ${admin}`).send(donneesMandat())).status).toBe(200);
     expect(boiteLocale.filter((m) => m.a === "karim@exemple.fr")).toHaveLength(1);
     expect(boiteLocale[0].sujet).toContain("mandat");
   });

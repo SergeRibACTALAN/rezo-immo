@@ -9,7 +9,8 @@ Ce document traduit les contraintes juridiques identifiées le 29/11/2026 en rè
 **Règles produit.**
 - L'agence porteuse des mandats est obligatoirement titulaire d'une carte T (numéro, CCI de délivrance et garantie financière enregistrés).
 - L'apporteur a deux statuts possibles : `OCCASIONNEL` ou `AGENT_COMMERCIAL` (habilité, immatriculé au RSAC).
-- Un apporteur occasionnel ne peut pas dépasser un **seuil annuel de primes** (paramètre `SEUIL_PRIMES_OCCASIONNEL`, provisoirement 2 par année civile, à valider par l'avocat). Au-delà, la prime est bloquée tant que l'apporteur n'a pas changé de statut.
+- Chaque mandat porte le numéro du registre des mandats de l'agence porteuse, unique pour cette agence.
+- Un apporteur occasionnel ne peut pas dépasser un **seuil annuel de primes** (paramètre `SEUIL_PRIMES_OCCASIONNEL`, provisoirement 2 par année civile, à valider par l'avocat). Le seuil se compte par année civile de l'acte authentique. Au-delà, la prime est bloquée tant que l'apporteur n'a pas changé de statut. Le passage au statut d'agent commercial exige un SIRET, un numéro RSAC et la date de l'attestation d'habilitation ; il débloque aussitôt les primes concernées.
 - L'interface apporteur ne propose aucune action de négociation : pas de prix, pas de prise de rendez-vous de visite.
 
 ## 2. Employeur du gardien

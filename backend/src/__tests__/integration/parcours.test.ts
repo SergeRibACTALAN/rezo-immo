@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { creerApp } from "../../app";
 import { prisma } from "../../config/db";
 import { signer } from "../../middleware/auth";
+import { creerAgenceCentrale, donneesMandat } from "./aides";
 import { VERSION_CONSENTEMENT } from "../../domaine/parametres";
 
 const app = creerApp();
@@ -34,6 +35,7 @@ beforeEach(async () => {
   const admin = await prisma.utilisateur.create({ data: { email: "admin@exemple.fr", prenom: "Ad", nom: "Min", role: "ADMIN", motDePasse: await bcrypt.hash("motdepasse-solide", 4) } });
   // Jeton signé directement : la connexion est testée à part (le limiteur bloquerait des connexions répétées).
   jetonAdmin = signer({ id: admin.id, role: "ADMIN" });
+  await creerAgenceCentrale();
 });
 
 describe("connexion", () => {
@@ -132,10 +134,10 @@ describe("suivi par l'agence", () => {
 
   it("bloque le mandat d'un senior tant qu'il n'est pas accompagné", async () => {
     const { id, auth } = await dossierAuRendezVous("SENIOR");
-    expect((await request(app).post(`/api/dossiers/${id}/etape`).set(auth).send({ cible: "MANDAT" })).status).toBe(409);
+    expect((await request(app).post(`/api/dossiers/${id}/etape`).set(auth).send(donneesMandat())).status).toBe(409);
     await request(app).post(`/api/dossiers/${id}/contacts-confiance`).set(auth).send({ lien: "PROCHE", nom: "Paul Durand" });
     await request(app).patch(`/api/dossiers/${id}`).set(auth).send({ estimationIndependante: "Estimation notaire : 480 000 €" });
-    expect((await request(app).post(`/api/dossiers/${id}/etape`).set(auth).send({ cible: "MANDAT" })).status).toBe(200);
+    expect((await request(app).post(`/api/dossiers/${id}/etape`).set(auth).send(donneesMandat())).status).toBe(200);
   });
 
   it("refuse le retrait en ligne une fois le mandat signé", async () => {
@@ -143,7 +145,8 @@ describe("suivi par l'agence", () => {
     const { body } = await request(app).post("/api/public/recommandations").send(formulaire(code));
     const d = await prisma.recommandation.findFirstOrThrow();
     const auth = { Authorization: `Bearer ${jetonAdmin}` };
-    for (const cible of ["QUALIFIE", "RENDEZ_VOUS", "MANDAT"]) await request(app).post(`/api/dossiers/${d.id}/etape`).set(auth).send({ cible });
+    for (const cible of ["QUALIFIE", "RENDEZ_VOUS"]) await request(app).post(`/api/dossiers/${d.id}/etape`).set(auth).send({ cible });
+    expect((await request(app).post(`/api/dossiers/${d.id}/etape`).set(auth).send(donneesMandat())).status).toBe(200);
     const r = await request(app).post(`/api/public/retrait/${body.jetonRetrait}`);
     expect(r.status).toBe(409);
     expect((await prisma.recommandation.findFirstOrThrow()).vendeurNom).toBe("Mme Durand");

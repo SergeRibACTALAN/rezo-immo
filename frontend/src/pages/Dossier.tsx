@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, dateHeure, ErreurApi, LIBELLES_APPORTEUR, LIBELLES_DELAI, LIBELLES_ETAPES, LIBELLES_PROFIL, SUIVANTES } from "../api";
+import { api, aujourdhui, dateCourte, dateHeure, ErreurApi, euros, LIBELLES_APPORTEUR, LIBELLES_DELAI, LIBELLES_ETAPES, LIBELLES_ETAT_PRIME, LIBELLES_MANDAT, LIBELLES_PROFIL, SUIVANTES } from "../api";
 
 type Detail = {
   id: string; etape: string; profil: string; vendeurNom: string | null; vendeurEmail: string | null; vendeurTelephone: string | null;
@@ -9,6 +9,11 @@ type Detail = {
   motifPerte: string | null; consentementLe: string; consentementVersion: string; consentementRetireLe: string | null; creeLe: string;
   apporteur: { type: string; codeLien: string; statut: string; utilisateur: { prenom: string; nom: string } };
   contactsConfiance: { id: string; lien: string; nom: string; telephone: string | null; email: string | null }[];
+  mandat: {
+    numeroMandat: string; type: string; signeLe: string; prixAffiche: number; honorairesTTC: number; compromisLe: string | null;
+    acteAuthentiqueLe: string | null; prixVente: number | null; honorairesEncaissesTTC: number | null; agencePorteuse: { nom: string; numeroCarteT: string };
+    primes: { id: string; cote: string; montant: number; etat: string; motifBlocage: string | null; motifAnnulation: string | null }[];
+  } | null;
   evenements: { id: string; type: string; creeLe: string; detail: Record<string, unknown> | null; auteur: { prenom: string; nom: string } | null }[];
 };
 
@@ -34,6 +39,19 @@ export function Dossier() {
   }
 
   if (!d) return <p>Chargement…</p>;
+
+  /** Passage à une étape qui demande des informations (mandat, compromis, acte). */
+  function avancerAvecDonnees(cible: string, e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const t = (n: string) => String(f.get(n) ?? "").trim();
+    const n = (k: string) => Number(t(k));
+    const corps =
+      cible === "MANDAT" ? { cible, mandat: { numeroMandat: t("numeroMandat"), type: t("type"), signeLe: t("signeLe"), prixAffiche: n("prixAffiche"), honorairesTTC: n("honorairesTTC") } }
+      : cible === "COMPROMIS" ? { cible, compromis: { compromisLe: t("compromisLe") } }
+      : { cible, acte: { acteAuthentiqueLe: t("acteAuthentiqueLe"), prixVente: n("prixVente"), honorairesEncaissesTTC: n("honorairesEncaissesTTC") } };
+    agir(() => api(`/dossiers/${id}/etape`, { methode: "POST", corps }));
+  }
   const fige = d.etape === "RETIRE";
   const suivantes = SUIVANTES[d.etape] ?? [];
 
@@ -74,11 +92,41 @@ export function Dossier() {
           {!fige && suivantes.length > 0 && (
             <>
               <h2>Faire avancer le dossier</h2>
-              <div className="actions">
-                {suivantes.filter((s) => s !== "PERDU").map((s) => (
-                  <button key={s} onClick={() => agir(() => api(`/dossiers/${id}/etape`, { methode: "POST", corps: { cible: s } }))}>Passer à « {LIBELLES_ETAPES[s]} »</button>
-                ))}
-              </div>
+              {suivantes.filter((s) => s !== "PERDU").map((s) =>
+                s === "MANDAT" ? (
+                  <form key={s} className="carte" onSubmit={(e) => avancerAvecDonnees(s, e)}>
+                    <div className="ligne">
+                      <div className="champ"><label htmlFor="numeroMandat">N° du mandat (registre)</label><input id="numeroMandat" name="numeroMandat" required /></div>
+                      <div className="champ"><label htmlFor="typeMandat">Type</label><select id="typeMandat" name="type" defaultValue="EXCLUSIF">{Object.entries(LIBELLES_MANDAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                    </div>
+                    <div className="ligne">
+                      <div className="champ"><label htmlFor="signeLe">Signé le</label><input id="signeLe" name="signeLe" type="date" defaultValue={aujourdhui()} max={aujourdhui()} required /></div>
+                      <div className="champ"><label htmlFor="prixAffiche">Prix affiché (€)</label><input id="prixAffiche" name="prixAffiche" type="number" min={1} required /></div>
+                    </div>
+                    <div className="champ"><label htmlFor="honorairesTTC">Honoraires TTC (€)</label><input id="honorairesTTC" name="honorairesTTC" type="number" min={1} required /></div>
+                    <button type="submit">Enregistrer le mandat</button>
+                  </form>
+                ) : s === "COMPROMIS" ? (
+                  <form key={s} className="actions" onSubmit={(e) => avancerAvecDonnees(s, e)}>
+                    <label htmlFor="compromisLe">Compromis signé le</label>
+                    <input id="compromisLe" name="compromisLe" type="date" defaultValue={aujourdhui()} max={aujourdhui()} required style={{ width: "auto" }} />
+                    <button type="submit">Passer à « Compromis »</button>
+                  </form>
+                ) : s === "VENDU" ? (
+                  <form key={s} className="carte" onSubmit={(e) => avancerAvecDonnees(s, e)}>
+                    <div className="ligne">
+                      <div className="champ"><label htmlFor="acteAuthentiqueLe">Acte authentique signé le</label><input id="acteAuthentiqueLe" name="acteAuthentiqueLe" type="date" defaultValue={aujourdhui()} max={aujourdhui()} required /></div>
+                      <div className="champ"><label htmlFor="prixVente">Prix de vente (€)</label><input id="prixVente" name="prixVente" type="number" min={1} defaultValue={d.mandat?.prixAffiche} required /></div>
+                    </div>
+                    <div className="champ"><label htmlFor="honorairesEncaissesTTC">Honoraires encaissés TTC (€)</label><input id="honorairesEncaissesTTC" name="honorairesEncaissesTTC" type="number" min={1} defaultValue={d.mandat?.honorairesTTC} required /></div>
+                    <button type="submit">Enregistrer la vente</button>
+                  </form>
+                ) : (
+                  <div key={s} className="actions" style={{ marginBottom: ".5rem" }}>
+                    <button onClick={() => agir(() => api(`/dossiers/${id}/etape`, { methode: "POST", corps: { cible: s } }))}>Passer à « {LIBELLES_ETAPES[s]} »</button>
+                  </div>
+                ),
+              )}
               <div className="actions" style={{ marginTop: ".75rem" }}>
                 <input placeholder="Motif (obligatoire pour classer perdu)" value={motif} onChange={(e) => setMotif(e.target.value)} style={{ maxWidth: 360 }} />
                 <button className="danger" onClick={() => agir(() => api(`/dossiers/${id}/etape`, { methode: "POST", corps: { cible: "PERDU", motifPerte: motif } }))}>Classer perdu</button>
@@ -86,7 +134,26 @@ export function Dossier() {
             </>
           )}
 
-          {!fige && (
+          {d.mandat && (
+            <>
+              <h2>Mandat et prime</h2>
+              <section className="carte">
+                <dl>
+                  <dt>Mandat</dt><dd>N° {d.mandat.numeroMandat} · {LIBELLES_MANDAT[d.mandat.type]} · signé le {dateCourte(d.mandat.signeLe)}</dd>
+                  <dt>Agence porteuse</dt><dd>{d.mandat.agencePorteuse.nom} (carte {d.mandat.agencePorteuse.numeroCarteT})</dd>
+                  <dt>Prix affiché</dt><dd>{euros(d.mandat.prixAffiche)} · honoraires {euros(d.mandat.honorairesTTC)} TTC</dd>
+                  {d.mandat.compromisLe && <><dt>Compromis</dt><dd>{dateCourte(d.mandat.compromisLe)}</dd></>}
+                  {d.mandat.acteAuthentiqueLe && <><dt>Acte</dt><dd>{dateCourte(d.mandat.acteAuthentiqueLe)} · {euros(d.mandat.prixVente ?? 0)} · honoraires encaissés {euros(d.mandat.honorairesEncaissesTTC ?? 0)}</dd></>}
+                  {d.mandat.primes.map((p) => (
+                    <Fragment key={p.id}><dt>Prime {p.cote === "VENDEUR" ? "apporteur" : "acquéreur"}</dt>
+                    <dd>{euros(p.montant)} · <span className={`pastille ${p.etat === "PAYEE" ? "ok" : p.etat === "BLOQUEE" ? "alerte" : ""}`}>{LIBELLES_ETAT_PRIME[p.etat]}</span>{p.motifBlocage ? ` — ${p.motifBlocage}` : ""}{p.motifAnnulation ? ` — ${p.motifAnnulation}` : ""}</dd></Fragment>
+                  ))}
+                </dl>
+              </section>
+            </>
+          )}
+
+          {["NOUVEAU", "QUALIFIE", "RENDEZ_VOUS"].includes(d.etape) && (
             <>
               <h2>Vigilance</h2>
               <section className="carte">
