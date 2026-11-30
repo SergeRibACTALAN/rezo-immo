@@ -8,6 +8,7 @@ export function Cadre() {
   const connecte = Boolean(session.lire());
   useEffect(() => { if (connecte) api<{ prenom: string; nom: string }>("/auth/moi").then(setMoi).catch(() => undefined); }, [connecte]);
   if (!connecte) return <Navigate to="/connexion" replace />;
+  if (session.role() === "APPORTEUR") return <Navigate to="/espace" replace />;
   return (
     <div className="cadre">
       <nav className="menu">

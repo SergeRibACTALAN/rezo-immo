@@ -20,7 +20,7 @@ Ces règles sont inscrites dans le code (dossier `backend/src/domaine`) et déta
 | Dossier | Contenu |
 |---|---|
 | `backend/` | API Node.js + Express + TypeScript, Prisma, PostgreSQL |
-| `frontend/` | Écrans React (Vite) : formulaire vendeur public, suivi des dossiers par l'agence |
+| `frontend/` | Écrans React (Vite) : formulaire vendeur public, espace agence, espace apporteur |
 | `docs/` | Cadre juridique, feuille de route, modèle de données, journal |
 
 ## Démarrer en local
@@ -43,7 +43,9 @@ npm install
 npm run dev                     # écrans sur http://localhost:5173
 ```
 
-Le lien d'un apporteur a la forme `/r/CODE`. L'espace agence est sur `/connexion`.
+Le lien d'un apporteur a la forme `/r/CODE`. L'espace agence et l'espace apporteur sont sur `/connexion`. Inscription libre des apporteurs : `/devenir-apporteur`.
+
+Sans `SMTP_URL`, aucun e-mail ne part : ils sont écrits dans le journal de l'API (liens compris en développement).
 
 ## Documents
 

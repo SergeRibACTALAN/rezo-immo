@@ -6,6 +6,8 @@ import { peutPasser } from "../domaine/dossier";
 import { exige } from "../middleware/auth";
 import { ErreurMetier } from "../middleware/erreurs";
 import { journaliser } from "../services/audit";
+import { envoyerSansEchec } from "../services/courriel";
+import { modeles } from "../services/modeles";
 
 export const routesDossiers = Router();
 routesDossiers.use(exige("ADMIN", "NEGOCIATEUR"));
@@ -72,7 +74,10 @@ const schemaEtape = z.object({
 
 routesDossiers.post("/:id/etape", async (req, res) => {
   const { cible, motifPerte } = schemaEtape.parse(req.body);
-  const d = await prisma.recommandation.findUnique({ where: { id: String(req.params.id) }, include: { _count: { select: { contactsConfiance: true } } } });
+  const d = await prisma.recommandation.findUnique({
+    where: { id: String(req.params.id) },
+    include: { _count: { select: { contactsConfiance: true } }, apporteur: { include: { utilisateur: { select: { email: true, prenom: true } } } } },
+  });
   if (!d) throw new ErreurMetier(404, "Dossier introuvable.");
   const verdict = peutPasser(
     { etape: d.etape, vulnerabilitePossible: d.vulnerabilitePossible, nombreContactsConfiance: d._count.contactsConfiance, estimationIndependante: d.estimationIndependante, motifPerte },
@@ -83,6 +88,13 @@ routesDossiers.post("/:id/etape", async (req, res) => {
     await tx.recommandation.update({ where: { id: d.id }, data: { etape: cible, motifPerte: cible === "PERDU" ? motifPerte : d.motifPerte } });
     await journaliser(tx, "ETAPE_CHANGEE", { recommandationId: d.id, auteurId: req.session!.id, detail: { de: d.etape, vers: cible, ...(motifPerte ? { motifPerte } : {}) } });
   });
+  // L'apporteur est prévenu des bonnes nouvelles, s'il a activé son espace.
+  if ((cible === "MANDAT" || cible === "VENDU") && d.apporteur.charteAccepteeLe) {
+    await envoyerSansEchec({
+      a: d.apporteur.utilisateur.email,
+      ...modeles.avancementApporteur({ prenom: d.apporteur.utilisateur.prenom, codePostal: d.codePostalBien, etape: cible === "VENDU" ? "VENDU" : "MANDAT_SIGNE" }),
+    });
+  }
   res.json({ etape: cible });
 });
 

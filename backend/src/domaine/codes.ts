@@ -19,3 +19,6 @@ export function genererJetonRetrait(): { jeton: string; empreinte: string } {
 export function empreinteJeton(jeton: string): string {
   return createHash("sha256").update(jeton).digest("hex");
 }
+
+/** Jeton secret à usage unique pour activer un compte ou changer de mot de passe. */
+export const genererJetonCompte = genererJetonRetrait;

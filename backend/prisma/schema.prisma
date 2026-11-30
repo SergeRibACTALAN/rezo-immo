@@ -80,6 +80,11 @@ enum RegimeSocial {
   CONTRIBUTION_LIBERATOIRE
 }
 
+enum TypeJeton {
+  ACTIVATION
+  REINITIALISATION
+}
+
 enum LienConfiance {
   PROCHE
   NOTAIRE
@@ -117,8 +122,22 @@ model Utilisateur {
   agenceId      String?
   agence        Agence?  @relation(fields: [agenceId], references: [id])
   apporteur     Apporteur?
+  jetons        JetonCompte[]
   dossiersSuivis Recommandation[] @relation("Negociateur")
   evenements    Evenement[]
+}
+
+model JetonCompte {
+  id            String      @id @default(cuid())
+  utilisateurId String
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  type          TypeJeton
+  empreinte     String      @unique
+  expireLe      DateTime
+  utiliseLe     DateTime?
+  creeLe        DateTime    @default(now())
+
+  @@index([utilisateurId])
 }
 
 // ─── Apporteurs ──────────────────────────────────────────
@@ -148,6 +167,11 @@ model Apporteur {
   attestationHabilitationLe DateTime?
   employeurId        String?
   employeur          Employeur?      @relation(fields: [employeurId], references: [id])
+  employeurDeclare   String?
+  inscriptionLibre   Boolean         @default(false)
+  valideLe           DateTime?
+  charteAccepteeLe   DateTime?
+  charteVersion      String?
   actif              Boolean         @default(true)
   creeLe             DateTime        @default(now())
 

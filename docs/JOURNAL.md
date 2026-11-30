@@ -1,5 +1,15 @@
 # Journal
 
+## 30/11/2026 — Lot 2 : espace apporteur et e-mails
+
+- Comptes apporteurs : invitation par e-mail à la création (lien valable 7 jours, à usage unique), activation avec choix du mot de passe et acceptation de la charte de l'apporteur (version et date conservées).
+- Mot de passe oublié pour tous les comptes (lien valable 1 heure). Réponse identique que l'adresse existe ou non.
+- Inscription libre (`/devenir-apporteur`) : compte inactif jusqu'à la validation par l'agence, employeur obligatoire pour un gardien. L'agence est prévenue par e-mail.
+- Espace apporteur : son lien (partage, SMS, WhatsApp), ses recommandations avec un avancement simplifié et sans coordonnées du vendeur, ses primes, son profil (téléphone, employeur déclaré).
+- Espace agence : inscriptions à valider, rattachement de l'employeur déclaré, renvoi d'invitation, état du compte.
+- E-mails : confirmation au vendeur avec son lien de retrait, nouveau dossier à l'agence, invitation, mot de passe, inscription à valider, mandat signé et vente signée à l'apporteur. Sans serveur d'envoi configuré, ils sont seulement journalisés.
+- 58 tests, parcours complet vérifié dans un navigateur (inscription, activation, validation, recommandation, notification, mot de passe oublié).
+
 ## 30/11/2026 — Lot 1 : recommandation
 
 - Lien personnel par apporteur (`/r/CODE`, 6 caractères sans ambiguïté). Le vendeur ne voit que le prénom et le rôle de l'apporteur.

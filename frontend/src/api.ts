@@ -1,10 +1,15 @@
 const CLE = "rezo-jeton";
+const CLE_ROLE = "rezo-role";
 
 export const session = {
   lire: () => localStorage.getItem(CLE),
-  ecrire: (j: string) => localStorage.setItem(CLE, j),
-  effacer: () => localStorage.removeItem(CLE),
+  role: () => localStorage.getItem(CLE_ROLE),
+  ecrire: (j: string, role: string) => { localStorage.setItem(CLE, j); localStorage.setItem(CLE_ROLE, role); },
+  effacer: () => { localStorage.removeItem(CLE); localStorage.removeItem(CLE_ROLE); },
 };
+
+/** Page d'accueil selon le rôle. */
+export const accueil = (role: string | null) => (role === "APPORTEUR" ? "/espace" : "/dossiers");
 
 export class ErreurApi extends Error {
   constructor(public statut: number, message: string, public details?: { champ: string; message: string }[]) { super(message); }
@@ -40,6 +45,13 @@ export const LIBELLES_DELAI: Record<string, string> = {
   MOINS_3_MOIS: "Moins de 3 mois", "3_A_6_MOIS": "3 à 6 mois", "6_A_12_MOIS": "6 à 12 mois", PLUS_12_MOIS: "Plus de 12 mois",
 };
 export const LIBELLES_APPORTEUR: Record<string, string> = { GARDIEN: "Gardien", VOISIN: "Voisin", PRESCRIPTEUR: "Prescripteur" };
+
+export const LIBELLES_AVANCEMENT: Record<string, string> = {
+  RECU: "Reçu par l'agence", EN_COURS: "En cours", MANDAT_SIGNE: "Mandat signé", VENDU: "Vendu", NON_ABOUTI: "Non abouti",
+};
+export const LIBELLES_ETAT_PRIME: Record<string, string> = {
+  EN_ATTENTE: "En attente de la vente", DUE: "Due", BLOQUEE: "Bloquée", PAYEE: "Payée", ANNULEE: "Annulée",
+};
 
 export const dateCourte = (d: string) => new Date(d).toLocaleDateString("fr-FR");
 export const dateHeure = (d: string) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
