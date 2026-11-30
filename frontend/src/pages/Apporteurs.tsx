@@ -3,6 +3,7 @@ import { api, dateCourte, ErreurApi, LIBELLES_APPORTEUR } from "../api";
 
 type Apporteur = {
   id: string; type: string; statut: string; codeLien: string; actif: boolean; creeLe: string;
+  inscriptionLibre: boolean; valideLe: string | null; charteAccepteeLe: string | null; employeurDeclare: string | null; employeurId: string | null;
   utilisateur: { prenom: string; nom: string; email: string };
   employeur: { nom: string; type: string; charteSigneeLe: string | null } | null;
   _count: { recommandations: number };
@@ -32,7 +33,7 @@ export function Apporteurs() {
     const t = (n: string) => String(f.get(n) ?? "").trim() || undefined;
     try {
       const r = await api<{ codeLien: string }>("/apporteurs", { methode: "POST", corps: { prenom: t("prenom"), nom: t("nom"), email: t("email"), telephone: t("telephone"), type: t("type"), employeurId: t("employeurId") } });
-      setMessage({ ok: true, texte: `Apporteur créé. Son lien : ${lien(r.codeLien)}` });
+      setMessage({ ok: true, texte: `Apporteur créé, invitation envoyée par e-mail. Son lien : ${lien(r.codeLien)}` });
       form.reset();
       setType("GARDIEN");
       charger();
@@ -55,33 +56,67 @@ export function Apporteurs() {
     }
   }
 
-  async function basculer(a: Apporteur) {
-    await api(`/apporteurs/${a.id}`, { methode: "PATCH", corps: { actif: !a.actif } }).catch((e: ErreurApi) => setMessage({ ok: false, texte: e.message }));
+  async function modifier(a: Apporteur, corps: Record<string, unknown>) {
+    await api(`/apporteurs/${a.id}`, { methode: "PATCH", corps }).catch((e: ErreurApi) => setMessage({ ok: false, texte: e.message }));
     charger();
   }
+
+  async function reinviter(a: Apporteur) {
+    try {
+      await api(`/apporteurs/${a.id}/invitation`, { methode: "POST" });
+      setMessage({ ok: true, texte: `Nouvelle invitation envoyée à ${a.utilisateur.email}.` });
+    } catch (e) { setMessage({ ok: false, texte: (e as ErreurApi).message }); }
+  }
+
+  const aValider = (liste ?? []).filter((a) => !a.valideLe);
 
   return (
     <>
       <h1>Apporteurs</h1>
       {message && <div className={message.ok ? "succes" : "erreur"}>{message.texte}</div>}
+      {aValider.length > 0 && (
+        <div className="erreur" style={{ background: "#fff7e6", color: "#7a4b00" }}>
+          {aValider.length} inscription{aValider.length > 1 ? "s" : ""} à valider. Vérifiez la personne (et l'employeur d'un gardien) avant de valider : son lien ne fonctionne qu'après.
+        </div>
+      )}
       {liste === null ? <p>Chargement…</p> : liste.length === 0 ? <p className="aide">Aucun apporteur pour l'instant.</p> : (
         <table>
-          <thead><tr><th>Apporteur</th><th>Type</th><th>Employeur</th><th>Lien à transmettre</th><th>Dossiers</th><th></th></tr></thead>
+          <thead><tr><th>Apporteur</th><th>Type</th><th>Employeur</th><th>Lien à transmettre</th><th>Dossiers</th><th>Compte</th></tr></thead>
           <tbody>
             {liste.map((a) => (
               <tr key={a.id} style={{ opacity: a.actif ? 1 : 0.5 }}>
-                <td>{a.utilisateur.prenom} {a.utilisateur.nom}<br /><span className="aide">{a.utilisateur.email} · depuis le {dateCourte(a.creeLe)}</span></td>
+                <td>
+                  {a.utilisateur.prenom} {a.utilisateur.nom}{" "}
+                  {!a.valideLe && <span className="pastille alerte">À valider</span>}
+                  <br /><span className="aide">{a.utilisateur.email} · depuis le {dateCourte(a.creeLe)}{a.inscriptionLibre ? " · inscrit seul" : ""}</span>
+                </td>
                 <td>{LIBELLES_APPORTEUR[a.type]}</td>
                 <td>
                   {a.employeur ? <>{a.employeur.nom} <span className={`pastille ${a.employeur.charteSigneeLe ? "ok" : "alerte"}`}>{a.employeur.charteSigneeLe ? "Charte signée" : "Sans charte"}</span></> :
-                    a.type === "GARDIEN" ? <span className="pastille alerte">Employeur à renseigner</span> : ""}
+                    a.type === "GARDIEN" ? (
+                      <>
+                        {a.employeurDeclare && <div className="aide">Déclaré : « {a.employeurDeclare} »</div>}
+                        <select defaultValue="" onChange={(e) => e.target.value && modifier(a, { employeurId: e.target.value })} style={{ fontSize: ".85rem", padding: ".3rem" }}>
+                          <option value="">Rattacher à…</option>
+                          {employeurs.filter((e) => e.type !== "BAILLEUR_SOCIAL").map((e) => <option key={e.id} value={e.id}>{e.nom}</option>)}
+                        </select>
+                      </>
+                    ) : ""}
                 </td>
                 <td>
                   <code className="lien">{lien(a.codeLien)}</code>{" "}
                   <button className="secondaire" style={{ padding: ".2rem .5rem", fontSize: ".8rem" }} onClick={() => navigator.clipboard?.writeText(lien(a.codeLien))}>Copier</button>
                 </td>
                 <td>{a._count.recommandations}</td>
-                <td><button className="secondaire" style={{ padding: ".2rem .5rem", fontSize: ".8rem" }} onClick={() => basculer(a)}>{a.actif ? "Désactiver" : "Réactiver"}</button></td>
+                <td>
+                  <div className="aide">{a.charteAccepteeLe ? `Espace activé le ${dateCourte(a.charteAccepteeLe)}` : "Espace pas encore activé"}</div>
+                  <div className="actions" style={{ marginTop: ".3rem" }}>
+                    <button className={!a.valideLe ? "" : "secondaire"} style={{ padding: ".2rem .5rem", fontSize: ".8rem" }} onClick={() => modifier(a, { actif: !a.actif })}>
+                      {a.actif ? "Désactiver" : !a.valideLe ? "Valider" : "Réactiver"}
+                    </button>
+                    {!a.charteAccepteeLe && <button className="secondaire" style={{ padding: ".2rem .5rem", fontSize: ".8rem" }} onClick={() => reinviter(a)}>Renvoyer l'invitation</button>}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

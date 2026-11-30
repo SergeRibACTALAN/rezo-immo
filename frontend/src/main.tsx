@@ -10,6 +10,11 @@ import { Apporteurs } from "./pages/Apporteurs";
 import { Formulaire } from "./pages/Formulaire";
 import { Merci } from "./pages/Merci";
 import { Retrait } from "./pages/Retrait";
+import { Activer } from "./pages/Activer";
+import { Espace } from "./pages/Espace";
+import { Inscription } from "./pages/Inscription";
+import { MotDePasseOublie, Reinitialiser } from "./pages/MotDePasse";
+import { accueil, session } from "./api";
 
 createRoot(document.getElementById("racine")!).render(
   <StrictMode>
@@ -19,12 +24,17 @@ createRoot(document.getElementById("racine")!).render(
         <Route path="/merci" element={<Merci />} />
         <Route path="/retrait/:jeton" element={<Retrait />} />
         <Route path="/connexion" element={<Connexion />} />
+        <Route path="/devenir-apporteur" element={<Inscription />} />
+        <Route path="/activer/:jeton" element={<Activer />} />
+        <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+        <Route path="/reinitialiser/:jeton" element={<Reinitialiser />} />
+        <Route path="/espace" element={<Espace />} />
         <Route element={<Cadre />}>
           <Route path="/dossiers" element={<Dossiers />} />
           <Route path="/dossiers/:id" element={<Dossier />} />
           <Route path="/apporteurs" element={<Apporteurs />} />
         </Route>
-        <Route path="*" element={<Navigate to="/dossiers" replace />} />
+        <Route path="*" element={<Navigate to={session.lire() ? accueil(session.role()) : "/connexion"} replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

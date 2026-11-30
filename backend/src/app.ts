@@ -3,6 +3,7 @@ import { gestionErreurs } from "./middleware/erreurs";
 import { routesApporteurs } from "./routes/apporteurs";
 import { routesAuth } from "./routes/auth";
 import { routesDossiers } from "./routes/dossiers";
+import { routesEspace } from "./routes/espace";
 import { routesPubliques } from "./routes/public";
 
 export function creerApp() {
@@ -18,6 +19,7 @@ export function creerApp() {
   app.use("/api/auth", routesAuth);
   app.use("/api/dossiers", routesDossiers);
   app.use("/api/apporteurs", routesApporteurs);
+  app.use("/api/espace", routesEspace);
 
   app.use("/api", (_req, res) => { res.status(404).json({ erreur: "Adresse inconnue." }); });
   app.use(gestionErreurs);

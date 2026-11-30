@@ -11,7 +11,7 @@ let jetonAdmin = "";
 
 async function viderBase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Evenement","Prime","Diffusion","Mandat","ContactConfiance","Recommandation","Immeuble","Apporteur","Employeur","Utilisateur","Agence" CASCADE',
+    'TRUNCATE "JetonCompte","Evenement","Prime","Diffusion","Mandat","ContactConfiance","Recommandation","Immeuble","Apporteur","Employeur","Utilisateur","Agence" CASCADE',
   );
 }
 
