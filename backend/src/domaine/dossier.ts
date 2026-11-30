@@ -14,7 +14,8 @@ const SUIVANTES: Record<Etape, Etape[]> = {
   NOUVEAU: ["QUALIFIE", "PERDU", "RETIRE"],
   QUALIFIE: ["RENDEZ_VOUS", "PERDU", "RETIRE"],
   RENDEZ_VOUS: ["MANDAT", "PERDU", "RETIRE"],
-  MANDAT: ["COMPROMIS", "PERDU", "RETIRE"],
+  // Une fois le mandat signé, le vendeur ne peut plus effacer ses données en ligne : le mandat doit être exécuté ou résilié avec l'agence.
+  MANDAT: ["COMPROMIS", "PERDU"],
   COMPROMIS: ["VENDU", "PERDU"],
   VENDU: [],
   PERDU: [],

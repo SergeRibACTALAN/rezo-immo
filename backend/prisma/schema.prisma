@@ -148,6 +148,7 @@ model Apporteur {
   attestationHabilitationLe DateTime?
   employeurId        String?
   employeur          Employeur?      @relation(fields: [employeurId], references: [id])
+  actif              Boolean         @default(true)
   creeLe             DateTime        @default(now())
 
   immeubles          Immeuble[]
@@ -199,6 +200,7 @@ model Recommandation {
   consentementVersion  String
   consentementIpHash   String
   consentementRetireLe DateTime?
+  jetonRetraitHash     String              @unique
 
   etape                EtapeRecommandation @default(NOUVEAU)
   vulnerabilitePossible Boolean            @default(false)
