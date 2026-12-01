@@ -16,11 +16,11 @@ import { Activer } from "./pages/Activer";
 import { Espace } from "./pages/Espace";
 import { Inscription } from "./pages/Inscription";
 import { MotDePasseOublie, Reinitialiser } from "./pages/MotDePasse";
-import { accueil, session } from "./api";
+import { accueil, BASE, session } from "./api";
 
 createRoot(document.getElementById("racine")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={BASE.replace(/\/$/, "") || "/"}>
       <Routes>
         <Route path="/r/:code" element={<Formulaire />} />
         <Route path="/merci" element={<Merci />} />

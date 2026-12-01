@@ -1,8 +1,9 @@
 import { useLocation } from "react-router-dom";
+import { urlPublique } from "../api";
 
 export function Merci() {
   const etat = useLocation().state as { jeton?: string; prenom?: string } | null;
-  const lienRetrait = etat?.jeton ? `${window.location.origin}/retrait/${etat.jeton}` : null;
+  const lienRetrait = etat?.jeton ? urlPublique(`retrait/${etat.jeton}`) : null;
   return (
     <main className="page-publique">
       <div className="marque">Rezo-immo</div>

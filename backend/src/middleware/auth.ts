@@ -15,8 +15,10 @@ export function signer(session: Session): string {
 
 export function exige(...roles: RoleUtilisateur[]) {
   return (req: Request, res: Response, next: NextFunction) => {
+    // En-tête X-Session (écrans) ou Authorization: Bearer (outils, tests).
     const entete = req.headers.authorization ?? "";
-    const jeton = entete.startsWith("Bearer ") ? entete.slice(7) : null;
+    const xSession = req.headers["x-session"];
+    const jeton = (typeof xSession === "string" && xSession) || (entete.startsWith("Bearer ") ? entete.slice(7) : null);
     if (!jeton) { res.status(401).json({ erreur: "Connexion requise." }); return; }
     try {
       const s = jwt.verify(jeton, env.jwtSecret) as Session;

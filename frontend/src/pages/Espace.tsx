@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api, dateCourte, ErreurApi, LIBELLES_APPORTEUR, LIBELLES_AVANCEMENT, LIBELLES_ETAT_PRIME, session } from "../api";
+import { api, urlPublique, dateCourte, ErreurApi, LIBELLES_APPORTEUR, LIBELLES_AVANCEMENT, LIBELLES_ETAT_PRIME, session } from "../api";
 
 type Moi = {
   prenom: string; nom: string; email: string; telephone: string | null; type: string; statut: string; actif: boolean;
@@ -31,7 +31,7 @@ export function Espace() {
   }, [charger, naviguer]);
 
   if (!moi) return <main className="page-publique"><p>Chargement…</p></main>;
-  const lien = moi.codeLien ? `${window.location.origin}/r/${moi.codeLien}` : null;
+  const lien = moi.codeLien ? urlPublique(`r/${moi.codeLien}`) : null;
   const texte = lien ? `Bonjour, si vous pensez vendre votre logement, voici l'agence que je recommande. Laissez-y vos coordonnées, un conseiller vous rappellera : ${lien}` : "";
 
   async function partager() {
