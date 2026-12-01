@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, dateCourte, ErreurApi, LIBELLES_APPORTEUR } from "../api";
+import { api, urlPublique, dateCourte, ErreurApi, LIBELLES_APPORTEUR } from "../api";
 
 type Apporteur = {
   id: string; type: string; statut: string; codeLien: string; actif: boolean; creeLe: string;
@@ -24,7 +24,7 @@ export function Apporteurs() {
   }, []);
   useEffect(() => { charger(); }, [charger]);
 
-  const lien = (code: string) => `${window.location.origin}/r/${code}`;
+  const lien = (code: string) => urlPublique(`r/${code}`);
 
   async function creer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

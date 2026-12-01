@@ -1,0 +1,49 @@
+# Rezo-immo — déploiement sur le serveur (/opt/rezo-immo). Code dans ./src (clone du dépôt).
+# Secrets dans ./.env (chmod 600) : POSTGRES_PASSWORD, JWT_SECRET, SEL_IP, APP_URL, et plus tard SMTP_URL, MAIL_FROM.
+name: rezo-immo
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: rezo-immo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rezo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?mot de passe de la base manquant}
+      POSTGRES_DB: rezo_immo
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    networks: [interne]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rezo -d rezo_immo"]
+      interval: 10s
+      retries: 6
+    mem_limit: 256m
+
+  app:
+    build:
+      context: ./src
+      args:
+        VITE_BASE: /rezo/
+    image: rezo-immo:1
+    container_name: rezo-immo
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://rezo:${POSTGRES_PASSWORD}@db:5432/rezo_immo
+    ports:
+      - "127.0.0.1:8097:3100"
+    networks: [interne]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 1.0
+
+networks:
+  interne:

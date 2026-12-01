@@ -1,3 +1,8 @@
+/** Préfixe du site (« / » en local, « /rezo/ » en production). */
+export const BASE = import.meta.env.BASE_URL;
+/** Adresse absolue d'une page du site, pour les liens à partager. */
+export const urlPublique = (chemin: string) => `${window.location.origin}${BASE}${chemin.replace(/^\//, "")}`;
+
 const CLE = "rezo-jeton";
 const CLE_ROLE = "rezo-role";
 
@@ -18,14 +23,14 @@ export class ErreurApi extends Error {
 export async function api<T>(chemin: string, options: { methode?: string; corps?: unknown } = {}): Promise<T> {
   const entetes: Record<string, string> = { "Content-Type": "application/json" };
   const jeton = session.lire();
-  if (jeton) entetes.Authorization = `Bearer ${jeton}`;
-  const r = await fetch(`/api${chemin}`, {
+  if (jeton) entetes["X-Session"] = jeton;
+  const r = await fetch(`${BASE}api${chemin}`, {
     method: options.methode ?? "GET",
     headers: entetes,
     body: options.corps === undefined ? undefined : JSON.stringify(options.corps),
   });
   const donnees = await r.json().catch(() => ({}));
-  if (r.status === 401 && jeton) { session.effacer(); window.location.href = "/connexion"; }
+  if (r.status === 401 && jeton) { session.effacer(); window.location.href = `${BASE}connexion`; }
   if (!r.ok) throw new ErreurApi(r.status, donnees.erreur ?? "Erreur inattendue.", donnees.details);
   return donnees as T;
 }
@@ -62,7 +67,7 @@ export const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 /** Téléchargement d'un fichier protégé (export CSV). */
 export async function telecharger(chemin: string, nomFichier: string) {
-  const r = await fetch(`/api${chemin}`, { headers: { Authorization: `Bearer ${session.lire()}` } });
+  const r = await fetch(`${BASE}api${chemin}`, { headers: { "X-Session": session.lire() ?? "" } });
   if (!r.ok) throw new ErreurApi(r.status, (await r.json().catch(() => ({}))).erreur ?? "Téléchargement impossible.");
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a");

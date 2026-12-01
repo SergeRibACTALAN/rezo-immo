@@ -49,6 +49,10 @@ Le lien d'un apporteur a la forme `/r/CODE`. L'espace agence et l'espace apporte
 
 Sans `SMTP_URL`, aucun e-mail ne part : ils sont écrits dans le journal de l'API (liens compris en développement).
 
+## Déploiement
+
+Voir [deploiement/LISEZ-MOI.md](deploiement/LISEZ-MOI.md).
+
 ## Documents
 
 - [Feuille de route](docs/FEUILLE-DE-ROUTE.md)

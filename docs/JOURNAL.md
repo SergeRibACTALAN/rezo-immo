@@ -1,5 +1,12 @@
 # Journal
 
+## 01/12/2026 — Déploiement en test privé
+
+- Site servi sous un préfixe configurable (`VITE_BASE`, ici `/rezo/`) ; l'API sert aussi les écrans en production.
+- Session envoyée dans l'en-tête `X-Session`, pour laisser l'en-tête `Authorization` au mot de passe d'accès du test privé.
+- Proxys de confiance réglables (`TRUST_PROXY`) : la limite anti-abus compte bien par visiteur derrière nginx et Docker.
+- Image Docker unique (API + écrans), composition avec PostgreSQL, bloc nginx et notice dans `deploiement/`.
+
 ## 30/11/2026 — Lot 3 : primes et conformité
 
 - Agence centrale : carte professionnelle, CCI, garantie financière, date de validité. Sans elle (ou carte expirée), aucun mandat.
